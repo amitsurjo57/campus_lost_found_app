@@ -1,7 +1,7 @@
 import mysql.connector
 import json
 from fastapi import FastAPI, HTTPException, status
-from models.user_model import UserCreate
+from models.user_model import UserCreate, UserLogIn
 from models.post_model import PostCreate
 
 app = FastAPI()
@@ -54,6 +54,24 @@ async def get_posts():
     cursor.close()
 
     return json_output
+
+
+@app.post("/user/login")
+async def user_login(user: UserLogIn):
+    cursor = mydb.cursor(dictionary=True)
+
+    cursor.execute("select * from Users where email=%s and password=%s",
+                   params=[user.email.strip(), user.password.strip()])
+
+    result = cursor.fetchall()
+
+    raw_output = json.dumps(result)
+
+    json_output = json.loads(raw_output)
+
+    cursor.close()
+
+    return json_output[0]
 
 
 @app.post("/users")
@@ -205,3 +223,12 @@ async def get_posts_by_uid(uid: str):
     cursor.close()
 
     return json_output
+
+
+@app.delete('/posts/{item_id}')
+async def delete_post(item_id: str):
+    cursor = mydb.cursor()
+
+    cursor.execute("DELETE FROM Posts WHERE item_id=%s", params=[item_id])
+
+    cursor.close()
