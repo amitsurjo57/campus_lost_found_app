@@ -1,52 +1,53 @@
+import 'package:campus_lost_found/services/api_service.dart';
 import 'package:flutter/material.dart';
+
 import '../models/post_model.dart';
-import '../models/user_model.dart';
 import '../utils/app_theme.dart';
 
-class ItemDetailsScreen extends StatelessWidget {
-  final PostModel item;
-  final UserModel? currentUser;
+class ItemDetailsScreen extends StatefulWidget {
+  final PostModel postModel;
 
-  const ItemDetailsScreen({
-    super.key,
-    required this.item,
-    this.currentUser,
-  });
+  const ItemDetailsScreen({super.key, required this.postModel});
 
-  bool get isLost => (item.postType ?? 'Lost').toLowerCase() == 'lost';
+  @override
+  State<ItemDetailsScreen> createState() => _ItemDetailsScreenState();
+}
 
-  String get location {
-    final b = item.campusBuilding ?? '';
-    final s = item.specificLocation ?? '';
-    if (b.isNotEmpty && s.isNotEmpty) return '$b ($s)';
-    if (b.isNotEmpty) return b;
-    return s;
+class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
+  bool _inProgress = false;
+  bool get isLost =>
+      (widget.postModel.postType ?? 'Lost').toLowerCase() == 'lost';
+
+  String userEmail = "";
+
+  Future<void> _getUserData() async {
+    _inProgress = true;
+    setState(() {});
+    Map<String, dynamic> userDetail = await ApiService.getOneUser(uid: widget.postModel.uid?? "");
+
+    userEmail = userDetail['email'].split("@").first;
+
+    _inProgress = false;
+    setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _getUserData();
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = item.itemTitle ?? 'Untitled Item';
-    final photo = item.itemPhoto ?? '';
-    final postType = item.postType ?? 'Lost';
-    final category = item.itemCategory ?? 'Other';
-    final date = item.date ?? '';
-    final description = item.itemDescription ?? '';
-    final posterEmail = item.uid ?? 'student@univ.edu';
-
-    final isOwner = currentUser != null && currentUser!.email == posterEmail;
+    final title = widget.postModel.itemTitle ?? 'Untitled Item';
+    final photo = widget.postModel.itemPhoto ?? '';
+    final postType = widget.postModel.postType ?? 'Lost';
+    final category = widget.postModel.itemCategory ?? 'Other';
+    final date = widget.postModel.date ?? '';
+    final description = widget.postModel.itemDescription ?? '';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (isOwner)
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: AppTheme.dangerColor),
-              tooltip: 'Delete Post',
-              onPressed: () => _confirmDelete(context),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: Text(title)),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,13 +81,17 @@ class ItemDetailsScreen extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: isLost ? AppTheme.lostColor : AppTheme.foundColor,
+                          color: isLost
+                              ? AppTheme.lostColor
+                              : AppTheme.foundColor,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
                           children: [
                             Icon(
-                              isLost ? Icons.search : Icons.check_circle_outline,
+                              isLost
+                                  ? Icons.search
+                                  : Icons.check_circle_outline,
                               size: 14,
                               color: Colors.white,
                             ),
@@ -134,7 +139,10 @@ class ItemDetailsScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.location_on, color: AppTheme.primary),
+                            const Icon(
+                              Icons.location_on,
+                              color: AppTheme.primary,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -148,7 +156,7 @@ class ItemDetailsScreen extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    location.isNotEmpty ? location : 'Campus Location',
+                                    widget.postModel.campusBuilding.toString(),
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -163,7 +171,10 @@ class ItemDetailsScreen extends StatelessWidget {
                         const Divider(height: 24),
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today, color: AppTheme.primary),
+                            const Icon(
+                              Icons.calendar_today,
+                              color: AppTheme.primary,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -217,91 +228,54 @@ class ItemDetailsScreen extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Contact Poster Box
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.primary.withValues(alpha: 0.2),
-                      ),
+                  Visibility(
+                    visible: !_inProgress,
+                    replacement: Center(
+                      child: CircularProgressIndicator(color: AppTheme.primary),
                     ),
-                    child: Row(
-                      children: [
-                        const CircleAvatar(
-                          backgroundColor: AppTheme.primary,
-                          child: Icon(Icons.person, color: Colors.white),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppTheme.primary.withValues(alpha: 0.2),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Posted By',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textMuted,
-                                ),
-                              ),
-                              Text(
-                                posterEmail,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                            ],
+                      ),
+                      child: Row(
+                        children: [
+                          const CircleAvatar(
+                            backgroundColor: AppTheme.primary,
+                            child: Icon(Icons.person, color: Colors.white),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Posted By',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                ),
+                                Text(
+                                  userEmail,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
-
-                  // Action Button ("Found" for lost posts, "Return" for found posts)
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              isLost
-                                  ? 'Marked "$title" as Found'
-                                  : 'Marked "$title" as Returned',
-                            ),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      icon: Icon(
-                        isLost
-                            ? Icons.check_circle_outline
-                            : Icons.assignment_return_outlined,
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                      label: Text(
-                        isLost ? 'Found' : 'Return',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: Colors.white,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            isLost ? AppTheme.foundColor : AppTheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        elevation: 2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -317,30 +291,6 @@ class ItemDetailsScreen extends StatelessWidget {
         isLost ? Icons.search : Icons.check_circle_outline,
         size: 80,
         color: isLost ? AppTheme.lostColor : AppTheme.foundColor,
-      ),
-    );
-  }
-
-  void _confirmDelete(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Post?'),
-        content: const Text('Are you sure you want to remove this post?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerColor),
-            onPressed: () {
-              Navigator.pop(ctx); // pop dialog
-              Navigator.pop(context, true); // pop detail screen with deletion flag
-            },
-            child: const Text('Delete'),
-          ),
-        ],
       ),
     );
   }

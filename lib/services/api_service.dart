@@ -33,9 +33,9 @@ class ApiService {
 
       final result = jsonDecode(response.body);
 
-      _logger.i(result);
+      _logger.i(result[0]);
 
-      return result;
+      return result[0];
     } catch (e) {
       _logger.e(e.toString());
       return e.toString();

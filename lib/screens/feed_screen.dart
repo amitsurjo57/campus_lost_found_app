@@ -70,7 +70,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _openDetailsScreen(PostModel item) async {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => ItemDetailsScreen(item: item)),
+      MaterialPageRoute(builder: (context) => ItemDetailsScreen(postModel: item)),
     );
   }
 
