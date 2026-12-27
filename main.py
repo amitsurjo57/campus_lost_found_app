@@ -3,6 +3,7 @@ import json
 from fastapi import FastAPI, HTTPException, status
 from models.user_model import UserCreate, UserLogIn
 from models.post_model import PostCreate
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
@@ -12,6 +13,16 @@ mydb = mysql.connector.connect(
     user="root",
     password="DgUUNjJAkgVFCwSVSUParLhlcLXpSpOL",
     database="railway"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5000"
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
